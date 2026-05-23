@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>键盘钢琴</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #2c2c2c;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: -apple-system, 'Microsoft YaHei', sans-serif;
+  user-select: none;
+}
+
+.piano-app {
+  width: 100%;
+  max-width: 1200px;
+  padding: 20px;
+}
+
+/* ===== Controls Bar ===== */
+.controls {
+  background: linear-gradient(135deg, #1a1a1a, #2a2a2a);
+  border-radius: 12px 12px 0 0;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border: 1px solid #444;
+  border-bottom: none;
+}
+
+.controls .title {
+  color: #ddd;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.controls .group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.controls .group-label {
+  color: #888;
+  font-size: 12px;
+}
+
+.controls button {
+  background: #3a3a3a;
+  border: 1px solid #555;
+  color: #ddd;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+
+.controls button:hover { background: #4a4a4a; }
+.controls button:active { background: #555; }
+
+.octave-display {
+  color: #fff;
+  font-size: 14px;
+  min-width: 80px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.velocity-display {
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s, color 0.2s;
+}
+
+.velocity-display.piano { background: #1a4060; color: #6af; }
+.velocity-display.normal { background: #3a3a3a; color: #ddd; }
+.velocity-display.forte { background: #602020; color: #f66; }
+
+.pedal-indicator {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #444;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.pedal-indicator.on {
+  background: #4caf50;
+  box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+}
+
+/* ===== Piano Keyboard ===== */
+.piano-keyboard {
+  position: relative;
+  background: linear-gradient(180deg, #111, #222);
+  border-radius: 0 0 8px 8px;
+  padding: 20px 10px 10px;
+  border: 1px solid #444;
+  border-top: none;
+  overflow: hidden;
+}
+
+.keys-container {
+  position: relative;
+  height: 220px;
+}
+
+.white-keys {
+  display: flex;
+  height: 100%;
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.white-key {
+  flex: 1;
+  background: linear-gradient(180deg, #f8f8f6 0%, #fff 3%, #f0f0ea 92%, #e0e0d8 100%);
+  border: 1px solid #ccc;
+  border-right-color: #bbb;
+  border-bottom: 3px solid #b0b0a8;
+  border-radius: 0 0 5px 5px;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 10px;
+  transition: background 0.06s, border-bottom-width 0.06s, transform 0.04s;
+}
+
+.white-key:active,
+.white-key.pressed {
+  background: linear-gradient(180deg, #eae8e0 0%, #e0ddd5 100%);
+  border-bottom-width: 1px;
+  transform: translateY(2px);
+}
+
+.white-key .key-label {
+  font-size: 11px;
+  color: #999;
+  pointer-events: none;
+}
+
+.white-key .note-label {
+  font-size: 10px;
+  color: #bbb;
+  pointer-events: none;
+  margin-top: 2px;
+}
+
+.black-keys {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60%;
+  pointer-events: none;
+}
+
+.black-key {
+  position: absolute;
+  width: 36px;
+  height: 100%;
+  background: linear-gradient(180deg, #3a3a3a 0%, #222 40%, #1a1a1a 100%);
+  border: 1px solid #111;
+  border-bottom: 4px solid #0a0a0a;
+  border-radius: 0 0 4px 4px;
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 8px;
+  transition: background 0.06s, border-bottom-width 0.06s, transform 0.04s;
+  z-index: 2;
+  box-shadow: -1px 0 2px rgba(0,0,0,0.3), 1px 0 2px rgba(0,0,0,0.3);
+}
+
+.black-key:active,
+.black-key.pressed {
+  background: linear-gradient(180deg, #4a4a4a 0%, #333 40%, #2a2a2a 100%);
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+
+.black-key .key-label {
+  font-size: 9px;
+  color: #888;
+  pointer-events: none;
+}
+
+.black-key .note-label {
+  font-size: 8px;
+  color: #666;
+  pointer-events: none;
+  margin-top: 2px;
+}
+
+/* ===== Key Legend ===== */
+.key-legend {
+  background: #222;
+  border: 1px solid #444;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  padding: 12px 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  color: #aaa;
+  font-size: 12px;
+}
+
+.key-legend .legend-title {
+  grid-column: 1 / -1;
+  color: #888;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.key-legend .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key-legend .key-badge {
+  display: inline-block;
+  background: #333;
+  border: 1px solid #555;
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-size: 11px;
+  color: #ddd;
+  font-family: monospace;
+  min-width: 24px;
+  text-align: center;
+}
+
+.key-legend .note-badge {
+  color: #8bf;
+  font-size: 11px;
+}
+
+.key-legend .legend-hint {
+  color: #666;
+  font-size: 11px;
+  margin-left: auto;
+}
+
+/* ===== Audio Init Overlay ===== */
+.audio-init {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  cursor: pointer;
+}
+
+.audio-init .message {
+  color: #fff;
+  font-size: 24px;
+  text-align: center;
+  padding: 40px;
+  background: #333;
+  border-radius: 12px;
+  border: 1px solid #555;
+}
+
+.audio-init .message small {
+  display: block;
+  color: #888;
+  font-size: 14px;
+  margin-top: 12px;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 800px) {
+  .piano-app { padding: 10px; }
+  .controls { flex-wrap: wrap; gap: 10px; padding: 10px 16px; }
+  .controls .title { font-size: 14px; }
+  .key-legend { grid-template-columns: 1fr 1fr; font-size: 11px; }
+  .keys-container { height: 160px; }
+  .black-key { width: 28px; }
+}
+
+@media (max-width: 500px) {
+  .key-legend { grid-template-columns: 1fr; }
+  .keys-container { height: 130px; }
+  .black-key { width: 22px; }
+}
+</style>
+</head>
+<body>
+
+<div class="piano-app">
+  <!-- Controls Bar -->
+  <div class="controls">
+    <div class="title">🎹 键盘钢琴</div>
+    <div class="group">
+      <button id="octaveDown" title="八度降低">−</button>
+      <span class="octave-display" id="octaveDisplay">C3 - E5</span>
+      <button id="octaveUp" title="八度升高">+</button>
+    </div>
+    <div class="group">
+      <span class="group-label">力度</span>
+      <span class="velocity-display normal" id="velocityDisplay">Normal</span>
+    </div>
+    <div class="group">
+      <span class="group-label">踏板</span>
+      <span class="pedal-indicator" id="pedalIndicator"></span>
+    </div>
+  </div>
+
+  <!-- Piano Keyboard -->
+  <div class="piano-keyboard">
+    <div class="keys-container" id="keysContainer"></div>
+  </div>
+
+  <!-- Key Legend -->
+  <div class="key-legend" id="keyLegend"></div>
+</div>
+
+<!-- Audio Init Overlay -->
+<div class="audio-init" id="audioInit">
+  <div class="message">
+    点击任意位置启动音频
+    <small>点击后即可开始弹奏</small>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// AudioEngine - Web Audio 管理
+// ============================================================
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.reverbSend = null;
+    this.convolver = null;
+    this.pianoWave = null;
+    this.voices = new Map(); // midi -> PianoVoice
+    this.maxVoices = 16;
+    this.voiceAge = []; // FIFO queue for voice stealing
+  }
+
+  init() {
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+    // Master gain
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = 0.5;
+    this.masterGain.connect(this.ctx.destination);
+
+    // Reverb send + convolver
+    this.reverbSend = this.ctx.createGain();
+    this.reverbSend.gain.value = 0.3;
+    this.convolver = this.ctx.createConvolver();
+    this.convolver.buffer = this._generateIR();
+    this.reverbSend.connect(this.convolver);
+    this.convolver.connect(this.masterGain);
+
+    // Piano waveform
+    this.pianoWave = this._createPianoWave();
+
+    return this;
+  }
+
+  _generateIR() {
+    const sr = this.ctx.sampleRate;
+    const dur = 2.0;
+    const len = sr * dur;
+    const buf = this.ctx.createBuffer(2, len, sr);
+
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const decay = Math.exp(-t * 4.5);
+        const noise = (Math.random() * 2 - 1);
+        // Early reflections (first 60ms)
+        let er = 0;
+        if (t < 0.06) {
+          const spikes = [0.003, 0.012, 0.024, 0.038, 0.053];
+          for (const s of spikes) {
+            const d = Math.abs(t - s);
+            if (d < 0.001) er += (1 - d / 0.001) * 0.5 * Math.exp(-s * 8);
+          }
+        }
+        data[i] = (noise * decay + er) * 0.8;
+      }
+    }
+    return buf;
+  }
+
+  _createPianoWave() {
+    // Piano harmonic amplitudes (normalized)
+    const harmonics = [
+      1.000, 0.600, 0.400, 0.250, 0.150,
+      0.090, 0.050, 0.030, 0.020, 0.010
+    ];
+    const real = new Float32Array(harmonics.length);
+    const imag = new Float32Array(harmonics.length);
+    for (let i = 0; i < harmonics.length; i++) {
+      imag[i] = harmonics[i];
+    }
+    return this.ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+  }
+
+  startNote(midi, velocity) {
+    // Stop existing note on same MIDI
+    if (this.voices.has(midi)) {
+      this.voices.get(midi).stop();
+      this.voices.delete(midi);
+    }
+
+    // Voice stealing: if at max, remove oldest
+    if (this.voiceAge.length >= this.maxVoices) {
+      const oldestMidi = this.voiceAge.shift();
+      if (this.voices.has(oldestMidi)) {
+        this.voices.get(oldestMidi).stop();
+        this.voices.delete(oldestMidi);
+      }
+    }
+
+    const voice = new PianoVoice(this.ctx, this.pianoWave);
+    voice.start(midi, velocity, this.masterGain, this.reverbSend);
+    this.voices.set(midi, voice);
+    this.voiceAge.push(midi);
+  }
+
+  releaseNote(midi) {
+    if (this.voices.has(midi)) {
+      this.voices.get(midi).release();
+      this.voices.delete(midi);
+      // Clean up age tracking
+      const idx = this.voiceAge.indexOf(midi);
+      if (idx !== -1) this.voiceAge.splice(idx, 1);
+    }
+  }
+}
+
+// ============================================================
+// PianoVoice - 单音合成
+// ============================================================
+class PianoVoice {
+  constructor(ctx, pianoWave) {
+    this.ctx = ctx;
+    this.pianoWave = pianoWave;
+    this.output = ctx.createGain();
+    this.envelopeGain = ctx.createGain();
+    this.filter = ctx.createBiquadFilter();
+    this.oscillators = [];
+    this.oscGains = [];
+    this.started = false;
+    this.released = false;
+  }
+
+  start(midi, velocity, destGain, reverbSend) {
+    const now = this.ctx.currentTime;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+
+    // Velocity params
+    const vel = velocity; // 0-1
+    const attackTime = 0.008 - vel * 0.004; // 4-8ms
+    const decayTime = 0.8;
+    const sustainLevel = 0.25 + vel * 0.15; // 0.25-0.4
+    const releaseTime = 2.0 - ((midi - 48) / 48) * 0.8; // 1.2-2s
+
+    // Output gain (velocity-based volume)
+    this.output.gain.value = vel * 0.7;
+    this.output.connect(destGain);
+    this.output.connect(reverbSend);
+
+    // Filter setup
+    this.filter.type = 'lowpass';
+    const filterStart = 200 + vel * 3800;
+    const filterEnd = 200 + vel * 1500;
+    this.filter.frequency.setValueAtTime(filterStart, now);
+    this.filter.frequency.exponentialRampToValueAtTime(Math.max(filterEnd, 50), now + 0.3);
+    this.filter.Q.value = 0.5 + vel * 0.5;
+
+    // Envelope
+    this.envelopeGain.gain.setValueAtTime(0, now);
+    this.envelopeGain.gain.linearRampToValueAtTime(1.0, now + attackTime);
+    this.envelopeGain.gain.exponentialRampToValueAtTime(sustainLevel + 0.1, now + attackTime + decayTime);
+    this.envelopeGain.gain.linearRampToValueAtTime(Math.max(sustainLevel - 0.03, 0.05), now + attackTime + decayTime + 3.0);
+
+    // Connect chain: filter -> envelope -> output
+    this.filter.connect(this.envelopeGain);
+    this.envelopeGain.connect(this.output);
+
+    // 3 oscillators with detuning
+    const detunes = [0, -2.5, 2.5];
+    const ampScales = [1.0, 0.75, 0.75];
+
+    for (let i = 0; i < 3; i++) {
+      const osc = this.ctx.createOscillator();
+      osc.setPeriodicWave(this.pianoWave);
+      osc.frequency.value = freq;
+      osc.detune.value = detunes[i];
+
+      const gain = this.ctx.createGain();
+      gain.gain.value = ampScales[i];
+
+      osc.connect(gain);
+      gain.connect(this.filter);
+      osc.start(now);
+
+      this.oscillators.push(osc);
+      this.oscGains.push(gain);
+    }
+
+    this.started = true;
+    this.releaseTime = releaseTime;
+  }
+
+  release() {
+    if (!this.started || this.released) return;
+    this.released = true;
+
+    const now = this.ctx.currentTime;
+
+    // Capture current gain and ramp to 0
+    this.envelopeGain.gain.cancelScheduledValues(now);
+    this.envelopeGain.gain.setValueAtTime(this.envelopeGain.gain.value, now);
+    this.envelopeGain.gain.exponentialRampToValueAtTime(0.001, now + this.releaseTime);
+
+    // Stop oscillators after release
+    for (const osc of this.oscillators) {
+      osc.stop(now + this.releaseTime + 0.05);
+    }
+  }
+
+  stop() {
+    try {
+      for (const osc of this.oscillators) { osc.stop(); }
+    } catch(e) { /* already stopped */ }
+    this.output.disconnect();
+    this.filter.disconnect();
+    this.envelopeGain.disconnect();
+    this.released = true;
+  }
+}
+
+// ============================================================
+// KeyboardManager - 键盘映射 + 事件
+// ============================================================
+class KeyboardManager {
+  constructor(app) {
+    this.app = app;
+    this.baseOctave = 3;
+    this.keyState = {};
+    this.modifiers = { shift: false, ctrl: false };
+
+    // Computer key -> { noteName, octaveOffset }
+    this.CODE_MAP = {
+      'KeyZ': { name: 'C', offset: 0 },
+      'KeyX': { name: 'D', offset: 0 },
+      'KeyC': { name: 'E', offset: 0 },
+      'KeyV': { name: 'F', offset: 0 },
+      'KeyB': { name: 'G', offset: 0 },
+      'KeyN': { name: 'A', offset: 0 },
+      'KeyM': { name: 'B', offset: 0 },
+
+      'KeyA': { name: 'C', offset: 1 },
+      'KeyS': { name: 'D', offset: 1 },
+      'KeyD': { name: 'E', offset: 1 },
+      'KeyF': { name: 'F', offset: 1 },
+      'KeyG': { name: 'G', offset: 1 },
+      'KeyH': { name: 'A', offset: 1 },
+      'KeyJ': { name: 'B', offset: 1 },
+      'KeyK': { name: 'C', offset: 2 },
+      'KeyL': { name: 'D', offset: 2 },
+      'Semicolon': { name: 'E', offset: 2 },
+
+      'KeyW': { name: 'C#', offset: 1 },
+      'KeyE': { name: 'D#', offset: 1 },
+      'KeyT': { name: 'F#', offset: 1 },
+      'KeyY': { name: 'G#', offset: 1 },
+      'KeyU': { name: 'A#', offset: 1 },
+      'KeyO': { name: 'C#', offset: 2 },
+      'KeyP': { name: 'D#', offset: 2 },
+    };
+
+    this._onKeyDown = this._onKeyDown.bind(this);
+    this._onKeyUp = this._onKeyUp.bind(this);
+  }
+
+  init() {
+    document.addEventListener('keydown', this._onKeyDown);
+    document.addEventListener('keyup', this._onKeyUp);
+  }
+
+  destroy() {
+    document.removeEventListener('keydown', this._onKeyDown);
+    document.removeEventListener('keyup', this._onKeyUp);
+  }
+
+  _onKeyDown(e) {
+    if (e.repeat) {
+      // For control keys, still track modifier state
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.modifiers.shift = true;
+      if (e.code === 'ControlLeft' || e.code === 'ControlRight') this.modifiers.ctrl = true;
+      return;
+    }
+
+    // Track modifier keys
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      this.modifiers.shift = true;
+      this.app.updateVelocity();
+      return;
+    }
+    if (e.code === 'ControlLeft' || e.code === 'ControlRight') {
+      this.modifiers.ctrl = true;
+      this.app.updateVelocity();
+      return;
+    }
+
+    // Sustain pedal
+    if (e.code === 'Space') {
+      e.preventDefault();
+      this.app.setSustain(true);
+      return;
+    }
+
+    // Octave shift
+    if (e.code === 'ArrowUp') {
+      e.preventDefault();
+      this.app.shiftOctave(1);
+      return;
+    }
+    if (e.code === 'ArrowDown') {
+      e.preventDefault();
+      this.app.shiftOctave(-1);
+      return;
+    }
+
+    // Piano key
+    const mapping = this.CODE_MAP[e.code];
+    if (!mapping) return;
+
+    e.preventDefault();
+    if (this.keyState[e.code]) return; // already held
+    this.keyState[e.code] = true;
+
+    const octave = this.baseOctave + mapping.offset;
+    const midi = this._nameToMidi(mapping.name, octave);
+    this.app.noteOn(midi);
+  }
+
+  _onKeyUp(e) {
+    // Modifier keys
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      this.modifiers.shift = false;
+      this.app.updateVelocity();
+      return;
+    }
+    if (e.code === 'ControlLeft' || e.code === 'ControlRight') {
+      this.modifiers.ctrl = false;
+      this.app.updateVelocity();
+      return;
+    }
+
+    // Sustain pedal
+    if (e.code === 'Space') {
+      e.preventDefault();
+      this.app.setSustain(false);
+      return;
+    }
+
+    // Piano key
+    const mapping = this.CODE_MAP[e.code];
+    if (!mapping) return;
+
+    e.preventDefault();
+    this.keyState[e.code] = false;
+    const octave = this.baseOctave + mapping.offset;
+    const midi = this._nameToMidi(mapping.name, octave);
+    this.app.noteOff(midi);
+  }
+
+  _nameToMidi(name, octave) {
+    const semitones = {
+      'C': 0, 'C#': 1, 'D': 2, 'D#': 3,
+      'E': 4, 'F': 5, 'F#': 6, 'G': 7,
+      'G#': 8, 'A': 9, 'A#': 10, 'B': 11
+    };
+    return (octave + 1) * 12 + semitones[name];
+  }
+
+  getVelocity() {
+    if (this.modifiers.shift) return 1.0;
+    if (this.modifiers.ctrl) return 0.4;
+    return 0.7;
+  }
+
+  getVelocityName() {
+    if (this.modifiers.shift) return 'forte';
+    if (this.modifiers.ctrl) return 'piano';
+    return 'normal';
+  }
+
+  getMidiForCode(code) {
+    const mapping = this.CODE_MAP[code];
+    if (!mapping) return null;
+    const octave = this.baseOctave + mapping.offset;
+    return this._nameToMidi(mapping.name, octave);
+  }
+}
+
+// ============================================================
+// VisualKeyboard - DOM 渲染 + 鼠标交互
+// ============================================================
+class VisualKeyboard {
+  constructor(app) {
+    this.app = app;
+    this.container = document.getElementById('keysContainer');
+    this.keyElements = new Map(); // midi -> DOM element
+    this.midiNoteMap = new Map(); // code -> midi (for labels)
+    this.noteNames = {}; // midi -> { name, octave }
+    this._mouseDownNote = null;
+    this._mouseActive = false;
+  }
+
+  render(km) {
+    this.container.innerHTML = '';
+    this.keyElements.clear();
+
+    // Build white and black key lists
+    const whiteKeys = [];
+    const blackKeys = [];
+
+    for (let octave = 3; octave <= 4; octave++) {
+      const scale = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+      for (let i = 0; i < 7; i++) {
+        const name = scale[i];
+        const midi = (octave + 1) * 12 + ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].indexOf(name);
+        // include B4
+        whiteKeys.push({ name, octave, midi });
+      }
+    }
+    // Add C5, D5, E5
+    whiteKeys.push({ name: 'C', octave: 5, midi: 72 });
+    whiteKeys.push({ name: 'D', octave: 5, midi: 74 });
+    whiteKeys.push({ name: 'E', octave: 5, midi: 76 });
+
+    // Black keys
+    const blackPatterns = [
+      { name: 'C#', afterWhite: 0 },  // after C
+      { name: 'D#', afterWhite: 1 },  // after D
+      { name: 'F#', afterWhite: 3 },  // after F
+      { name: 'G#', afterWhite: 4 },  // after G
+      { name: 'A#', afterWhite: 5 },  // after A
+    ];
+
+    for (let octave = 3; octave <= 4; octave++) {
+      for (const p of blackPatterns) {
+        const noteIdx = ['C', 'D', 'E', 'F', 'G', 'A', 'B'].indexOf(p.name.replace('#', ''));
+        // include A#4
+        const midi = (octave + 1) * 12 + ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].indexOf(p.name);
+        blackKeys.push({
+          name: p.name,
+          octave,
+          midi,
+          afterWhite: p.afterWhite + (octave - 3) * 7
+        });
+      }
+    }
+    // C#5, D#5
+    blackKeys.push({ name: 'C#', octave: 5, midi: 73, afterWhite: 14 });
+    blackKeys.push({ name: 'D#', octave: 5, midi: 75, afterWhite: 15 });
+
+    // Render white keys
+    const whiteContainer = document.createElement('div');
+    whiteContainer.className = 'white-keys';
+
+    whiteKeys.forEach((k, idx) => {
+      const el = document.createElement('div');
+      el.className = 'white-key';
+      el.dataset.midi = k.midi;
+      el.dataset.whiteIndex = idx;
+
+      // Find which computer key maps to this note
+      let computerKey = this._findComputerKey(k.name, k.octave, this.app.km);
+
+      const labelDiv = document.createElement('div');
+      labelDiv.className = 'key-label';
+      labelDiv.textContent = computerKey || '';
+      el.appendChild(labelDiv);
+
+      const noteDiv = document.createElement('div');
+      noteDiv.className = 'note-label';
+      noteDiv.textContent = k.name + k.octave;
+      el.appendChild(noteDiv);
+
+      whiteContainer.appendChild(el);
+      this.keyElements.set(k.midi, el);
+      this.noteNames[k.midi] = { name: k.name, octave: k.octave };
+    });
+
+    this.container.appendChild(whiteContainer);
+
+    // Render black keys
+    const blackContainer = document.createElement('div');
+    blackContainer.className = 'black-keys';
+
+    // Calculate white key width
+    const totalWhiteKeys = whiteKeys.length;
+    const containerWidth = this.container.offsetWidth || 800;
+    const whiteKeyWidth = containerWidth / totalWhiteKeys;
+    const blackKeyWidth = Math.min(36, whiteKeyWidth * 0.6);
+
+    blackKeys.forEach((k) => {
+      const el = document.createElement('div');
+      el.className = 'black-key';
+      el.dataset.midi = k.midi;
+      el.dataset.afterWhite = k.afterWhite;
+
+      const left = (k.afterWhite + 1) * (containerWidth / totalWhiteKeys) - blackKeyWidth / 2;
+      el.style.left = left + 'px';
+      el.style.width = blackKeyWidth + 'px';
+
+      let computerKey = this._findComputerKey(k.name, k.octave, this.app.km);
+
+      const labelDiv = document.createElement('div');
+      labelDiv.className = 'key-label';
+      labelDiv.textContent = computerKey || '';
+      el.appendChild(labelDiv);
+
+      const noteDiv = document.createElement('div');
+      noteDiv.className = 'note-label';
+      noteDiv.textContent = k.name + k.octave;
+      el.appendChild(noteDiv);
+
+      blackContainer.appendChild(el);
+      this.keyElements.set(k.midi, el);
+      this.noteNames[k.midi] = { name: k.name, octave: k.octave };
+    });
+
+    this.container.appendChild(blackContainer);
+
+    // Bind mouse events
+    this._bindMouseEvents();
+
+    // Handle resize for black key positioning
+    this._resizeHandler = () => {
+      const w = this.container.offsetWidth;
+      const wkWidth = w / totalWhiteKeys;
+      const bkWidth = Math.min(36, wkWidth * 0.6);
+      blackKeys.forEach((k) => {
+        const el = this.keyElements.get(k.midi);
+        if (el) {
+          el.style.left = ((k.afterWhite + 1) * wkWidth - bkWidth / 2) + 'px';
+          el.style.width = bkWidth + 'px';
+        }
+      });
+    };
+    window.addEventListener('resize', this._resizeHandler);
+
+    // Update note labels
+    this.updateLabels(this.app.km);
+  }
+
+  _findComputerKey(name, octave, km) {
+    for (const [code, mapping] of Object.entries(km.CODE_MAP)) {
+      if (mapping.name === name && (km.baseOctave + mapping.offset) === octave) {
+        // Convert code to readable key name
+        return code.replace('Key', '').replace('Semicolon', ';');
+      }
+    }
+    return '';
+  }
+
+  _bindMouseEvents() {
+    const onMouseDown = (e) => {
+      const el = e.target.closest('[data-midi]');
+      if (!el) return;
+      e.preventDefault();
+      const midi = parseInt(el.dataset.midi);
+      this._mouseDownNote = midi;
+      this._mouseActive = true;
+      this.app.noteOn(midi);
+    };
+
+    const onMouseUp = (e) => {
+      if (!this._mouseActive) return;
+      this._mouseActive = false;
+      if (this._mouseDownNote !== null) {
+        this.app.noteOff(this._mouseDownNote);
+        this._mouseDownNote = null;
+      }
+    };
+
+    const onMouseEnter = (e) => {
+      if (!this._mouseActive) return;
+      const el = e.target.closest('[data-midi]');
+      if (!el) return;
+      const midi = parseInt(el.dataset.midi);
+      if (midi !== this._mouseDownNote) {
+        if (this._mouseDownNote !== null) {
+          this.app.noteOff(this._mouseDownNote);
+        }
+        this._mouseDownNote = midi;
+        this.app.noteOn(midi);
+      }
+    };
+
+    const onMouseLeave = (e) => {
+      if (!this._mouseActive) return;
+      const el = e.target.closest('[data-midi]');
+      if (!el) return;
+      // Don't noteOff here - wait for mouseUp or mouseEnter on another key
+    };
+
+    this.container.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('mouseup', onMouseUp);
+    this.container.addEventListener('mouseenter', onMouseEnter);
+
+    // Touch support
+    this.container.addEventListener('touchstart', (e) => {
+      const touch = e.changedTouches[0];
+      const el = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (el) {
+        const keyEl = el.closest('[data-midi]');
+        if (keyEl) {
+          e.preventDefault();
+          const midi = parseInt(keyEl.dataset.midi);
+          this._mouseDownNote = midi;
+          this._mouseActive = true;
+          this.app.noteOn(midi);
+        }
+      }
+    }, { passive: false });
+
+    document.addEventListener('touchend', (e) => {
+      if (!this._mouseActive) return;
+      this._mouseActive = false;
+      if (this._mouseDownNote !== null) {
+        this.app.noteOff(this._mouseDownNote);
+        this._mouseDownNote = null;
+      }
+    });
+
+    document.addEventListener('touchcancel', (e) => {
+      if (!this._mouseActive) return;
+      this._mouseActive = false;
+      if (this._mouseDownNote !== null) {
+        this.app.noteOff(this._mouseDownNote);
+        this._mouseDownNote = null;
+      }
+    });
+  }
+
+  pressNote(midi) {
+    const el = this.keyElements.get(midi);
+    if (el) el.classList.add('pressed');
+  }
+
+  releaseNote(midi) {
+    const el = this.keyElements.get(midi);
+    if (el) el.classList.remove('pressed');
+  }
+
+  releaseAll() {
+    for (const [, el] of this.keyElements) {
+      el.classList.remove('pressed');
+    }
+  }
+
+  updateLabels(km) {
+    for (const [midi, el] of this.keyElements) {
+      const info = this.noteNames[midi];
+      if (!info) continue;
+      const computerKey = this._findComputerKey(info.name, info.octave, km);
+      const labelEl = el.querySelector('.key-label');
+      const noteEl = el.querySelector('.note-label');
+      if (labelEl) labelEl.textContent = computerKey || '';
+      if (noteEl) noteEl.textContent = info.name + info.octave;
+    }
+  }
+
+  destroy() {
+    if (this._resizeHandler) {
+      window.removeEventListener('resize', this._resizeHandler);
+    }
+  }
+}
+
+// ============================================================
+// PianoApp - 统筹管理
+// ============================================================
+class PianoApp {
+  constructor() {
+    this.audioEngine = null;
+    this.km = new KeyboardManager(this);
+    this.vk = new VisualKeyboard(this);
+
+    this.sustainActive = false;
+    this.sustainedNotes = new Set(); // midi set to release on pedal off
+
+    this.heldNotes = new Map(); // midi -> hold count (support multi-source hold)
+  }
+
+  async init() {
+    this.audioEngine = new AudioEngine();
+    this.audioEngine.init();
+
+    this.km.init();
+    this.vk.render(this.km);
+    this.renderLegend();
+
+    // Button controls
+    document.getElementById('octaveDown').addEventListener('click', () => this.shiftOctave(-1));
+    document.getElementById('octaveUp').addEventListener('click', () => this.shiftOctave(1));
+
+    // Audio init overlay
+    document.getElementById('audioInit').addEventListener('click', () => {
+      if (this.audioEngine.ctx.state === 'suspended') {
+        this.audioEngine.ctx.resume();
+      }
+      document.getElementById('audioInit').style.display = 'none';
+    });
+
+    this.updateUI();
+  }
+
+  noteOn(midi) {
+    const count = this.heldNotes.get(midi) || 0;
+    this.heldNotes.set(midi, count + 1);
+    if (count > 0) return; // already playing
+
+    const velocity = this.km.getVelocity();
+    this.audioEngine.startNote(midi, velocity);
+    this.vk.pressNote(midi);
+  }
+
+  noteOff(midi) {
+    const count = this.heldNotes.get(midi) || 0;
+    if (count <= 1) {
+      this.heldNotes.delete(midi);
+    } else {
+      this.heldNotes.set(midi, count - 1);
+      return; // still held by another source
+    }
+
+    if (this.sustainActive) {
+      this.sustainedNotes.add(midi);
+    } else {
+      this.audioEngine.releaseNote(midi);
+    }
+    this.vk.releaseNote(midi);
+  }
+
+  setSustain(active) {
+    this.sustainActive = active;
+    if (!active) {
+      // Release all sustained notes
+      for (const midi of this.sustainedNotes) {
+        this.audioEngine.releaseNote(midi);
+      }
+      this.sustainedNotes.clear();
+    }
+    this.updateUI();
+  }
+
+  shiftOctave(delta) {
+    const newOctave = Math.max(1, Math.min(6, this.km.baseOctave + delta));
+    if (newOctave === this.km.baseOctave) return;
+
+    // Release all held notes
+    for (const midi of this.heldNotes.keys()) {
+      this.audioEngine.releaseNote(midi);
+    }
+    this.heldNotes.clear();
+    this.vk.releaseAll();
+
+    this.km.baseOctave = newOctave;
+    this.vk.updateLabels(this.km);
+    this.renderLegend();
+    this.updateUI();
+  }
+
+  updateVelocity() {
+    this.updateUI();
+  }
+
+  updateUI() {
+    // Octave display
+    const startNote = 'C' + this.km.baseOctave;
+    const endNote = 'E' + (this.km.baseOctave + 2);
+    document.getElementById('octaveDisplay').textContent = startNote + ' - ' + endNote;
+
+    // Velocity display
+    const vName = this.km.getVelocityName();
+    const vEl = document.getElementById('velocityDisplay');
+    vEl.textContent = vName.charAt(0).toUpperCase() + vName.slice(1);
+    vEl.className = 'velocity-display ' + vName;
+
+    // Pedal indicator
+    document.getElementById('pedalIndicator').className = 'pedal-indicator' + (this.sustainActive ? ' on' : '');
+  }
+
+  renderLegend() {
+    const container = document.getElementById('keyLegend');
+    container.innerHTML = '';
+
+    const title = document.createElement('div');
+    title.className = 'legend-title';
+    title.textContent = '⌨ 键盘映射  |  基准八度: ' + this.km.baseOctave;
+    container.appendChild(title);
+
+    // Group by row for readability
+    const rows = [
+      { label: '上行黑键', keys: ['W', 'E', 'T', 'Y', 'U', 'O', 'P'] },
+      { label: '中行白键', keys: ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';'] },
+      { label: '下行低音', keys: ['Z', 'X', 'C', 'V', 'B', 'N', 'M'] },
+    ];
+
+    for (const row of rows) {
+      const rowDiv = document.createElement('div');
+      rowDiv.style.cssText = 'display:flex;align-items:center;gap:4px;flex-wrap:wrap;';
+      const labelSpan = document.createElement('span');
+      labelSpan.style.cssText = 'color:#666;font-size:11px;min-width:70px;';
+      labelSpan.textContent = row.label + ':';
+      rowDiv.appendChild(labelSpan);
+
+      for (const key of row.keys) {
+        const code = key === ';' ? 'Semicolon' : 'Key' + key;
+        const midi = this.km.getMidiForCode(code);
+        if (midi === null) continue;
+
+        const badge = document.createElement('span');
+        badge.className = 'key-badge';
+        badge.textContent = key;
+
+        const note = document.createElement('span');
+        note.className = 'note-badge';
+        const info = this.vk.noteNames[midi];
+        note.textContent = info ? (info.name + info.octave) : '?';
+
+        const item = document.createElement('span');
+        item.className = 'legend-item';
+        item.appendChild(badge);
+        item.appendChild(note);
+        rowDiv.appendChild(item);
+      }
+
+      container.appendChild(rowDiv);
+    }
+
+    // Controls hint
+    const hintDiv = document.createElement('div');
+    hintDiv.style.cssText = 'color:#666;font-size:11px;margin-top:6px;';
+    hintDiv.textContent = '空格=延音踏板  |  Shift=强音  |  Ctrl=弱音  |  ↑↓=八度移调  |  鼠标可点击琴键';
+    container.appendChild(hintDiv);
+  }
+}
+
+// ============================================================
+// Bootstrap
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  const app = new PianoApp();
+  app.init();
+  window.__pianoApp = app; // for debugging
+});
+</script>
+</body>
+</html>
